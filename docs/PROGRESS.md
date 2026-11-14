@@ -122,10 +122,12 @@ Intelligent Code-Change Suggestions is complete (OKT-95 through OKT-106). Edits 
 
 Vulnerability Assessment is complete (OKT-107 through OKT-120). Dependency advisories use `AdvisoryDatabase` / `LocalAdvisoryDatabase` (curated npm ranges). SAST, taint, secrets, and remediations are local. No archived duplicates were skipped in OKT-107 through OKT-120.
 
+- Analysis worker (`codehound worker`): pgmq `analysis.requested` consumer, clone-at-SHA with a job token, `createDefaultSecurityPipeline()`, Supabase writes, Docker image, health endpoint.
+
 ## Partial
 
 None.
 
 ## Next
 
-Linear milestones through Vulnerability Assessment are implemented. Remaining work is swapping local interfaces for hosted backends (see README). The webhook HTTP server and opt-in live GitHub suite land with OKT-144.
+Core still inserts `analysis_runs` and enqueues jobs. This repo does not apply Supabase migrations. Remaining hosted swaps (embedder, vector store, advisory feed) are unchanged.

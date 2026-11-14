@@ -29,8 +29,9 @@ src/
   server/               HTTP webhook listener (`POST /webhooks/github`)
   suggestions/          code-change suggestions (OKT-95+)
   security/             vulnerability assessment (OKT-107+)
+  worker/               pgmq consumer, clone-at-SHA, findings persistence
 tests/                  vitest suites mirroring src/
-docs/                   architecture and progress
+docs/                   architecture, queue contract, and progress
 .github/workflows/      CI
 ```
 
@@ -127,6 +128,17 @@ Security analysis is a pipeline of scanners over repository files, analysis docu
 5. **Findings** carry CWE/CVE, package identity, and an optional trace. Review integration maps them onto PR comments for changed paths.
 
 Callers should import from `src/security` (or the package root) rather than talking to a vulnerability API directly.
+
+## Analysis worker
+
+The hosted scanning process is `codehound worker` (`src/worker`). Core owns the GitHub App and enqueues `analysis.requested` on pgmq. The worker does not serve that traffic over HTTP.
+
+1. **Queue** — `pgmq.read` on `oktant_analysis` with a visibility timeout. See [docs/queue-contract.md](queue-contract.md) for the exact message schema.
+2. **Clone** — `cloneWithToken` checks out `payload.commit_sha` using the short-lived installation token in the job. The App private key is not used.
+3. **Scan** — `createDefaultSecurityPipeline()` (SAST, secrets, dependencies, and the other built-in scanners). Repositories that exceed file-count or byte caps fail with `repo_too_large`.
+4. **Persist** — writes `analysis_runs`, `findings`, and `project_summaries` over a Postgres connection that bypasses RLS. Tokens are redacted in logs and `error_message`.
+5. **Ack** — `pgmq.delete` on success or permanent failure. Crashes retry until `CODEHOUND_MAX_ATTEMPTS`. The worktree is always removed.
+6. **Health** — `GET /health` and `GET /healthz` for Fly.io / Railway. The image is `node dist/cli.js worker` (Node 22 + git).
 
 ## Design rules
 
