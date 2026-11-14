@@ -23,12 +23,20 @@ export type GitCli = {
   currentBranch: (repoPath: string) => Promise<string>;
 };
 
+export type GitCloneAtShaRequest = {
+  url: string;
+  destination: string;
+  sha: string;
+  secrets?: string[];
+};
+
 export type FetchingGitCli = GitCli & {
   fetch: (request: GitFetchRequest) => Promise<void>;
   resetHard: (repoPath: string, ref: string) => Promise<void>;
   setRemoteUrl: (repoPath: string, url: string, remote?: string) => Promise<void>;
   diffNames: (repoPath: string, fromSha: string, toSha: string) => Promise<string[]>;
   mergeBase: (repoPath: string, a: string, b: string) => Promise<string | undefined>;
+  cloneAtSha?: (request: GitCloneAtShaRequest) => Promise<void>;
 };
 
 export function isFetchingGitCli(git: GitCli): git is FetchingGitCli {
@@ -162,6 +170,43 @@ export class ProcessGitCli implements FetchingGitCli {
       return undefined;
     }
   }
+
+  async cloneAtSha(request: GitCloneAtShaRequest): Promise<void> {
+    const secrets = request.secrets ?? [];
+    await runGitWithSecrets(["init", "--", request.destination], {
+      errorCode: "CLONE_FAILED",
+      secrets,
+    });
+    try {
+      await this.setRemoteUrl(request.destination, request.url);
+      await this.fetch({
+        repoPath: request.destination,
+        ref: request.sha,
+        depth: 1,
+        secrets,
+      });
+      await this.resetHard(request.destination, "FETCH_HEAD");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "git clone failed";
+      throw new GitHubAppError(redactSecrets(message, secrets), "CLONE_FAILED");
+    }
+    const head = await this.revParse(request.destination, "HEAD");
+    if (!commitShaMatches(head, request.sha)) {
+      throw new GitHubAppError(
+        redactSecrets(`Checked out commit does not match requested SHA`, secrets),
+        "CLONE_FAILED",
+      );
+    }
+  }
+}
+
+export function commitShaMatches(actual: string, requested: string): boolean {
+  const a = actual.trim().toLowerCase();
+  const r = requested.trim().toLowerCase();
+  if (a.length === 0 || r.length === 0) {
+    return false;
+  }
+  return a === r || a.startsWith(r) || r.startsWith(a);
 }
 
 export function authenticatedCloneUrl(cloneUrl: string, token: string): string {

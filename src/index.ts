@@ -108,3 +108,24 @@ export {
   mergeSecurityIntoReview,
   suggestRemediations,
 } from "./security/index.js";
+
+export {
+  ANALYSIS_PROVIDERS,
+  ANALYSIS_REQUESTED_TYPE,
+  ANALYSIS_REQUESTED_VERSION,
+  ANALYSIS_TRIGGERS,
+  ANALYSIS_TYPES,
+  WorkerError,
+  buildProjectSummary,
+  mapFindings,
+  mapVulnerabilityToFinding,
+  parseAnalysisRequested,
+  peekAnalysisRunId,
+} from "./worker/index.js";
+
+export type {
+  AnalysisRequestedEvent,
+  AnalysisRequestedPayload,
+  FindingRow,
+  ProjectSummaryRow,
+} from "./worker/index.js";

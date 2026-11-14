@@ -26,6 +26,7 @@
     "test:live": "vitest run --config vitest.live.config.ts",
     "start": "node dist/cli.js serve",
     "serve": "node dist/cli.js serve",
+    "worker": "node dist/cli.js worker",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -39,6 +40,7 @@
   "license": "UNLICENSED",
   "dependencies": {
     "jose": "^6.2.13",
+    "postgres": "^4.1.1",
     "typescript": "^6.0.3"
   },
   "devDependencies": {

@@ -8,7 +8,7 @@ export {
   normalizePrivateKey,
 } from "./config.js";
 export { RepositoryDiscovery } from "./discovery.js";
-export { authenticatedCloneUrl, isFetchingGitCli, ProcessGitCli } from "./git.js";
+export { authenticatedCloneUrl, commitShaMatches, isFetchingGitCli, ProcessGitCli } from "./git.js";
 export { IncrementalIngestor } from "./incremental.js";
 export { defaultIngestRoot, RepositoryIngestor } from "./ingest.js";
 export { DEFAULT_PAGE_SIZE, MAX_PAGES, hasNextLink, paginate } from "./paginate.js";
@@ -48,7 +48,13 @@ export type {
   RepositoryDiscoveryOptions,
   RepositoryFilter,
 } from "./discovery.js";
-export type { FetchingGitCli, GitCli, GitCloneRequest, GitFetchRequest } from "./git.js";
+export type {
+  FetchingGitCli,
+  GitCli,
+  GitCloneAtShaRequest,
+  GitCloneRequest,
+  GitFetchRequest,
+} from "./git.js";
 export type {
   IncrementalAction,
   IncrementalIngestorOptions,
