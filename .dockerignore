@@ -1,0 +1,14 @@
+.git
+.github
+.cursor
+node_modules
+dist
+coverage
+tests
+docs
+*.md
+.env
+.env.*
+tmp
+.worktrees
+ingestion-worktrees
