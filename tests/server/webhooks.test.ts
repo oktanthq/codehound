@@ -239,14 +239,15 @@ describe("GitHub webhook HTTP server", () => {
       store,
       { clock: { nowSeconds: () => NOW, now: () => new Date(NOW * 1000) } },
     );
+    const reports: string[] = [];
     const listening = await listenLocal(
       createGitHubWebhookServer({
         handler: new WebhookHandler(SECRET),
         dispatch: {
           pullRequest: createPullRequestDispatcher({
             ingestor,
-            review: () => {
-              throw new Error("review should not run without a publisher");
+            onReview: async (_pull, report) => {
+              reports.push(String(report.findings.length));
             },
           }),
         },
@@ -266,6 +267,7 @@ describe("GitHub webhook HTTP server", () => {
     const ingested = await store.get("oktant/demo", 12);
     expect(ingested?.pull.title).toBe("Change greet");
     expect(ingested?.files[0]?.path).toBe("src/greet.ts");
+    expect(reports).toHaveLength(1);
   });
 
   it("wires env config into a runtime that reviews opened pulls", async () => {

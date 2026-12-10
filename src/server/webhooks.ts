@@ -19,6 +19,7 @@ import { reviewPull, type ReviewInput, type ReviewReport } from "../review/engin
 import { PullRequestIngestor } from "../review/ingest.js";
 import { GitHubReviewPublisher } from "../review/publish.js";
 import { InMemoryPullStore } from "../review/store.js";
+import type { IngestedPull } from "../review/types.js";
 
 export const GITHUB_WEBHOOK_PATH = "/webhooks/github";
 
@@ -51,6 +52,7 @@ export function createPullRequestDispatcher(options: {
   ingestor: PullRequestIngestor;
   publisher?: GitHubReviewPublisher;
   review?: (input: ReviewInput) => ReviewReport;
+  onReview?: (pull: IngestedPull, report: ReviewReport) => Promise<void> | void;
 }): PullRequestDispatcher {
   const review = options.review ?? reviewPull;
   return async (event) => {
@@ -58,10 +60,14 @@ export function createPullRequestDispatcher(options: {
       return;
     }
     const ingested = await options.ingestor.syncWebhook(event);
-    if (ingested === undefined || event.draft || options.publisher === undefined) {
+    if (ingested === undefined || event.draft) {
       return;
     }
-    await options.publisher.publish(ingested, review({ pull: ingested }));
+    const report = review({ pull: ingested });
+    await options.onReview?.(ingested, report);
+    if (options.publisher !== undefined) {
+      await options.publisher.publish(ingested, report);
+    }
   };
 }
 
